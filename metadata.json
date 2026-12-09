@@ -1,0 +1,6 @@
+{
+  "name": "GED-K Cyber Lab",
+  "description": "GED-K Cyber Lab Ultimate - Cybersecurity analysis, digital forensics, consent-based device monitoring, and Kerry AI assistant.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

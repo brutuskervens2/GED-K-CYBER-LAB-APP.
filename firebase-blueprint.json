@@ -1,0 +1,220 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Registered operator account with backend-controlled role and approval status.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID" },
+        "fullName": { "type": "string" },
+        "username": { "type": "string" },
+        "email": { "type": "string" },
+        "phone": { "type": "string" },
+        "role": { "type": "string", "enum": ["USER", "ANALYST", "ADMIN"] },
+        "status": { "type": "string", "enum": ["PENDING", "ACTIVE", "SUSPENDED", "BLOCKED"] },
+        "notificationsEnabled": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "ServerTimestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "ServerTimestamp" }
+      },
+      "required": ["userId", "fullName", "username", "email", "phone", "role", "status", "notificationsEnabled", "createdAt", "updatedAt"]
+    },
+    "AdminMarker": {
+      "title": "AdminMarker",
+      "description": "Admin role grant document.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string" },
+        "grantedBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "grantedBy", "createdAt"]
+    },
+    "ClientRecord": {
+      "title": "ClientRecord",
+      "description": "Registered security client organization or individual.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "organization": { "type": "string" },
+        "email": { "type": "string" },
+        "phone": { "type": "string" },
+        "sector": { "type": "string" },
+        "status": { "type": "string", "enum": ["ACTIVE", "INACTIVE"] },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "organization", "email", "phone", "sector", "status", "createdAt", "updatedAt"]
+    },
+    "MonitoredDevice": {
+      "title": "MonitoredDevice",
+      "description": "Consent-based authorized device registration for status monitoring.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "clientId": { "type": "string" },
+        "deviceName": { "type": "string" },
+        "platform": { "type": "string", "enum": ["ANDROID", "IOS", "WINDOWS", "LINUX", "MACOS", "IOT"] },
+        "osVersion": { "type": "string" },
+        "model": { "type": "string" },
+        "connectionStatus": { "type": "string", "enum": ["ONLINE", "OFFLINE", "PAUSED"] },
+        "consentGranted": { "type": "boolean" },
+        "consentText": { "type": "string" },
+        "notes": { "type": "string" },
+        "lastHeartbeat": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "deviceName", "platform", "osVersion", "model", "connectionStatus", "consentGranted", "createdAt", "updatedAt"]
+    },
+    "SecurityAnalysisRecord": {
+      "title": "SecurityAnalysisRecord",
+      "description": "Report from Mobile APK, Malware Static, Network Diagnostic, or Web/API Lab.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "labType": { "type": "string", "enum": ["MOBILE_APK", "MALWARE_STATIC", "NETWORK_DIAG", "WEB_API"] },
+        "targetName": { "type": "string" },
+        "riskLevel": { "type": "string", "enum": ["INFO", "LOW", "MEDIUM", "HIGH", "CRITICAL"] },
+        "sha256": { "type": "string" },
+        "md5": { "type": "string" },
+        "summary": { "type": "string" },
+        "findings": { "type": "array" },
+        "details": { "type": "string" },
+        "authorizedConfirmed": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "labType", "targetName", "riskLevel", "summary", "findings", "authorizedConfirmed", "createdAt"]
+    },
+    "ForensicCase": {
+      "title": "ForensicCase",
+      "description": "Digital forensics investigation case.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "caseNumber": { "type": "string" },
+        "title": { "type": "string" },
+        "leadInvestigator": { "type": "string" },
+        "status": { "type": "string", "enum": ["OPEN", "IN_REVIEW", "CLOSED"] },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "caseNumber", "title", "leadInvestigator", "status", "createdAt", "updatedAt"]
+    },
+    "ForensicEvidence": {
+      "title": "ForensicEvidence",
+      "description": "Chain-of-custody evidence record linked to a ForensicCase.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "caseId": { "type": "string" },
+        "fileName": { "type": "string" },
+        "mimeType": { "type": "string" },
+        "fileSizeBytes": { "type": "integer" },
+        "sha256Hash": { "type": "string" },
+        "md5Hash": { "type": "string" },
+        "integrityStatus": { "type": "string", "enum": ["VERIFIED", "PENDING_CHECK", "MISMATCH"] },
+        "custodyNotes": { "type": "string" },
+        "lastVerifiedAt": { "type": "string", "format": "date-time" },
+        "collectedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "caseId", "fileName", "mimeType", "fileSizeBytes", "sha256Hash", "md5Hash", "integrityStatus", "collectedAt"]
+    },
+    "KerryMessageRecord": {
+      "title": "KerryMessageRecord",
+      "description": "Kerry AI conversational history item accessible to user and Admin Kerry Center.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "userFullName": { "type": "string" },
+        "username": { "type": "string" },
+        "userEmail": { "type": "string" },
+        "userPhone": { "type": "string" },
+        "conversationId": { "type": "string" },
+        "prompt": { "type": "string" },
+        "response": { "type": "string" },
+        "languageCode": { "type": "string", "enum": ["ht", "fr", "en", "auto"] },
+        "reviewStatus": { "type": "string", "enum": ["UNREAD", "REVIEWED", "FLAGGED"] },
+        "reviewedByAdmin": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "userFullName", "username", "userEmail", "userPhone", "conversationId", "prompt", "response", "languageCode", "reviewStatus", "createdAt", "updatedAt"]
+    },
+    "SecurityAlert": {
+      "title": "SecurityAlert",
+      "description": "Security or account status alert.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "severity": { "type": "string", "enum": ["INFO", "LOW", "MEDIUM", "HIGH", "CRITICAL"] },
+        "category": { "type": "string" },
+        "title": { "type": "string" },
+        "message": { "type": "string" },
+        "acknowledged": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "severity", "category", "title", "message", "acknowledged", "createdAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Immutable administrative and security action log.",
+      "type": "object",
+      "properties": {
+        "actorUid": { "type": "string" },
+        "actorEmail": { "type": "string" },
+        "action": { "type": "string" },
+        "targetType": { "type": "string" },
+        "targetId": { "type": "string" },
+        "details": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["actorUid", "actorEmail", "action", "targetType", "targetId", "details", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Operator user profiles keyed by Auth UID"
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminMarker" },
+      "description": "Admin role grants"
+    },
+    "/clients/{clientId}": {
+      "schema": { "$ref": "#/entities/ClientRecord" },
+      "description": "Registered security clients"
+    },
+    "/devices/{deviceId}": {
+      "schema": { "$ref": "#/entities/MonitoredDevice" },
+      "description": "Consent-based monitored devices"
+    },
+    "/security_analyses/{analysisId}": {
+      "schema": { "$ref": "#/entities/SecurityAnalysisRecord" },
+      "description": "Lab analysis reports across Mobile, Malware, Network, and Web/API"
+    },
+    "/forensic_cases/{caseId}": {
+      "schema": { "$ref": "#/entities/ForensicCase" },
+      "description": "Digital forensics investigation cases"
+    },
+    "/forensic_evidence/{evidenceId}": {
+      "schema": { "$ref": "#/entities/ForensicEvidence" },
+      "description": "Digital forensics chain-of-custody evidence items"
+    },
+    "/kerry_messages/{messageId}": {
+      "schema": { "$ref": "#/entities/KerryMessageRecord" },
+      "description": "Kerry AI conversation turns and Admin Kerry Center records"
+    },
+    "/security_alerts/{alertId}": {
+      "schema": { "$ref": "#/entities/SecurityAlert" },
+      "description": "Real-time security alerts"
+    },
+    "/audit_logs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Immutable audit trail"
+    }
+  }
+}

@@ -1,0 +1,331 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isBootstrappedAdmin() {
+      return isSignedIn() &&
+        request.auth.token.email_verified == true &&
+        request.auth.token.email == 'brutuskervens2@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (
+        isSignedIn() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 100 &&
+        data.username is string && data.username.size() >= 3 && data.username.size() <= 40 &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 150 &&
+        data.phone is string && data.phone.size() >= 4 && data.phone.size() <= 30 &&
+        data.role in ['USER', 'ANALYST', 'ADMIN'] &&
+        data.status in ['PENDING', 'ACTIVE', 'SUSPENDED', 'BLOCKED'] &&
+        data.notificationsEnabled is bool &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidAdminMarker(data) {
+      return data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 150 &&
+        data.grantedBy is string && data.grantedBy.size() >= 1 && data.grantedBy.size() <= 128 &&
+        data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidClient(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 100 &&
+        data.organization is string && data.organization.size() >= 1 && data.organization.size() <= 120 &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 150 &&
+        data.phone is string && data.phone.size() >= 4 && data.phone.size() <= 30 &&
+        data.sector is string && data.sector.size() >= 1 && data.sector.size() <= 80 &&
+        data.status in ['ACTIVE', 'INACTIVE'] &&
+        (!('notes' in data) || (data.notes is string && data.notes.size() <= 1000)) &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidDevice(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.deviceName is string && data.deviceName.size() >= 2 && data.deviceName.size() <= 100 &&
+        data.platform in ['ANDROID', 'IOS', 'WINDOWS', 'LINUX', 'MACOS', 'IOT'] &&
+        data.osVersion is string && data.osVersion.size() >= 1 && data.osVersion.size() <= 60 &&
+        data.model is string && data.model.size() >= 1 && data.model.size() <= 100 &&
+        data.connectionStatus in ['ONLINE', 'OFFLINE', 'PAUSED'] &&
+        data.consentGranted is bool && data.consentGranted == true &&
+        (!('clientId' in data) || (data.clientId is string && data.clientId.size() <= 128)) &&
+        (!('consentText' in data) || (data.consentText is string && data.consentText.size() <= 500)) &&
+        (!('notes' in data) || (data.notes is string && data.notes.size() <= 1000)) &&
+        (!('lastHeartbeat' in data) || (data.lastHeartbeat is timestamp && data.lastHeartbeat <= request.time)) &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidAnalysis(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.labType in ['MOBILE_APK', 'MALWARE_STATIC', 'NETWORK_DIAG', 'WEB_API'] &&
+        data.targetName is string && data.targetName.size() >= 1 && data.targetName.size() <= 200 &&
+        data.riskLevel in ['INFO', 'LOW', 'MEDIUM', 'HIGH', 'CRITICAL'] &&
+        data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 1500 &&
+        data.findings is list && data.findings.size() <= 40 &&
+        (data.findings.size() == 0 || data.findings[0] is string) &&
+        data.authorizedConfirmed is bool &&
+        (!('sha256' in data) || (data.sha256 is string && data.sha256.size() <= 128)) &&
+        (!('md5' in data) || (data.md5 is string && data.md5.size() <= 64)) &&
+        (!('details' in data) || (data.details is string && data.details.size() <= 8000)) &&
+        data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidForensicCase(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.caseNumber is string && data.caseNumber.size() >= 2 && data.caseNumber.size() <= 50 &&
+        data.title is string && data.title.size() >= 2 && data.title.size() <= 150 &&
+        data.leadInvestigator is string && data.leadInvestigator.size() >= 2 && data.leadInvestigator.size() <= 100 &&
+        data.status in ['OPEN', 'IN_REVIEW', 'CLOSED'] &&
+        (!('notes' in data) || (data.notes is string && data.notes.size() <= 4000)) &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidForensicEvidence(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.caseId is string && data.caseId.size() >= 1 && data.caseId.size() <= 128 &&
+        data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 200 &&
+        data.mimeType is string && data.mimeType.size() >= 1 && data.mimeType.size() <= 120 &&
+        data.fileSizeBytes is int && data.fileSizeBytes >= 0 &&
+        data.sha256Hash is string && data.sha256Hash.size() >= 16 && data.sha256Hash.size() <= 128 &&
+        data.md5Hash is string && data.md5Hash.size() >= 16 && data.md5Hash.size() <= 64 &&
+        data.integrityStatus in ['VERIFIED', 'PENDING_CHECK', 'MISMATCH'] &&
+        (!('custodyNotes' in data) || (data.custodyNotes is string && data.custodyNotes.size() <= 2000)) &&
+        (!('lastVerifiedAt' in data) || (data.lastVerifiedAt is timestamp && data.lastVerifiedAt <= request.time)) &&
+        data.collectedAt is timestamp && data.collectedAt <= request.time;
+    }
+
+    function isValidKerryMessage(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.userFullName is string && data.userFullName.size() >= 1 && data.userFullName.size() <= 100 &&
+        data.username is string && data.username.size() >= 1 && data.username.size() <= 40 &&
+        data.userEmail is string && data.userEmail.size() >= 3 && data.userEmail.size() <= 150 &&
+        data.userPhone is string && data.userPhone.size() >= 1 && data.userPhone.size() <= 30 &&
+        data.conversationId is string && data.conversationId.size() >= 1 && data.conversationId.size() <= 128 &&
+        data.prompt is string && data.prompt.size() >= 1 && data.prompt.size() <= 4000 &&
+        data.response is string && data.response.size() >= 1 && data.response.size() <= 16000 &&
+        data.languageCode in ['ht', 'fr', 'en', 'auto'] &&
+        data.reviewStatus in ['UNREAD', 'REVIEWED', 'FLAGGED'] &&
+        (!('reviewedByAdmin' in data) || (data.reviewedByAdmin is string && data.reviewedByAdmin.size() <= 128)) &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidSecurityAlert(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.severity in ['INFO', 'LOW', 'MEDIUM', 'HIGH', 'CRITICAL'] &&
+        data.category is string && data.category.size() >= 1 && data.category.size() <= 60 &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 140 &&
+        data.message is string && data.message.size() >= 1 && data.message.size() <= 1000 &&
+        data.acknowledged is bool &&
+        data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidAuditLog(data) {
+      return data.actorUid is string && data.actorUid.size() >= 1 && data.actorUid.size() <= 128 &&
+        data.actorEmail is string && data.actorEmail.size() >= 1 && data.actorEmail.size() <= 150 &&
+        data.action is string && data.action.size() >= 1 && data.action.size() <= 80 &&
+        data.targetType is string && data.targetType.size() >= 1 && data.targetType.size() <= 60 &&
+        data.targetId is string && data.targetId.size() >= 1 && data.targetId.size() <= 128 &&
+        data.details is string && data.details.size() >= 1 && data.details.size() <= 1000 &&
+        data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+      allow list: if isBootstrappedAdmin();
+      allow create: if isSignedIn() && isValidId(userId) &&
+        incoming().userId == userId &&
+        incoming().keys().hasAll(['userId', 'fullName', 'username', 'email', 'phone', 'role', 'status', 'notificationsEnabled', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'fullName', 'username', 'email', 'phone', 'role', 'status', 'notificationsEnabled', 'createdAt', 'updatedAt']) &&
+        isValidUserProfile(incoming()) &&
+        (isAdmin() || (request.auth.uid == userId && incoming().role == 'USER' && incoming().status == 'PENDING'));
+      allow update: if isSignedIn() && isValidId(userId) &&
+        isValidUserProfile(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        (isAdmin() || (
+          request.auth.uid == userId &&
+          incoming().role == existing().role &&
+          incoming().status == existing().status &&
+          incoming().email == existing().email &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'username', 'phone', 'notificationsEnabled', 'updatedAt'])
+        ));
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+
+    match /admins/{adminUid} {
+      allow get: if isAdmin() && isValidId(adminUid);
+      allow list: if isBootstrappedAdmin();
+      allow create: if isAdmin() && isValidId(adminUid) &&
+        incoming().keys().hasAll(['uid', 'email', 'grantedBy', 'createdAt']) &&
+        incoming().keys().hasOnly(['uid', 'email', 'grantedBy', 'createdAt']) &&
+        incoming().uid == adminUid &&
+        isValidAdminMarker(incoming());
+      allow update: if isAdmin() && isValidId(adminUid) && isValidAdminMarker(incoming());
+      allow delete: if isAdmin() && isValidId(adminUid);
+    }
+
+    match /clients/{clientId} {
+      allow get: if isSignedIn() && isValidId(clientId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isBootstrappedAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow create: if isSignedIn() && isValidId(clientId) &&
+        incoming().userId == request.auth.uid &&
+        incoming().keys().hasAll(['userId', 'name', 'organization', 'email', 'phone', 'sector', 'status', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'name', 'organization', 'email', 'phone', 'sector', 'status', 'notes', 'createdAt', 'updatedAt']) &&
+        isValidClient(incoming());
+      allow update: if isSignedIn() && isValidId(clientId) &&
+        isValidClient(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        (isAdmin() || (existing().userId == request.auth.uid &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'organization', 'email', 'phone', 'sector', 'status', 'notes', 'updatedAt'])));
+      allow delete: if isSignedIn() && isValidId(clientId) && (existing().userId == request.auth.uid || isAdmin());
+    }
+
+    match /devices/{deviceId} {
+      allow get: if isSignedIn() && isValidId(deviceId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isBootstrappedAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow create: if isSignedIn() && isValidId(deviceId) &&
+        incoming().userId == request.auth.uid &&
+        incoming().keys().hasAll(['userId', 'deviceName', 'platform', 'osVersion', 'model', 'connectionStatus', 'consentGranted', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'clientId', 'deviceName', 'platform', 'osVersion', 'model', 'connectionStatus', 'consentGranted', 'consentText', 'notes', 'lastHeartbeat', 'createdAt', 'updatedAt']) &&
+        isValidDevice(incoming());
+      allow update: if isSignedIn() && isValidId(deviceId) &&
+        isValidDevice(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        (isAdmin() || (existing().userId == request.auth.uid &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['clientId', 'deviceName', 'osVersion', 'connectionStatus', 'notes', 'lastHeartbeat', 'updatedAt'])));
+      allow delete: if isSignedIn() && isValidId(deviceId) && (existing().userId == request.auth.uid || isAdmin());
+    }
+
+    match /security_analyses/{analysisId} {
+      allow get: if isSignedIn() && isValidId(analysisId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isBootstrappedAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow create: if isSignedIn() && isValidId(analysisId) &&
+        incoming().userId == request.auth.uid &&
+        incoming().keys().hasAll(['userId', 'labType', 'targetName', 'riskLevel', 'summary', 'findings', 'authorizedConfirmed', 'createdAt']) &&
+        incoming().keys().hasOnly(['userId', 'labType', 'targetName', 'riskLevel', 'sha256', 'md5', 'summary', 'findings', 'details', 'authorizedConfirmed', 'createdAt']) &&
+        isValidAnalysis(incoming());
+      allow update: if false;
+      allow delete: if isSignedIn() && isValidId(analysisId) && (existing().userId == request.auth.uid || isAdmin());
+    }
+
+    match /forensic_cases/{caseId} {
+      allow get: if isSignedIn() && isValidId(caseId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isBootstrappedAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow create: if isSignedIn() && isValidId(caseId) &&
+        incoming().userId == request.auth.uid &&
+        incoming().keys().hasAll(['userId', 'caseNumber', 'title', 'leadInvestigator', 'status', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'caseNumber', 'title', 'leadInvestigator', 'status', 'notes', 'createdAt', 'updatedAt']) &&
+        isValidForensicCase(incoming());
+      allow update: if isSignedIn() && isValidId(caseId) &&
+        isValidForensicCase(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        (isAdmin() || (
+          existing().userId == request.auth.uid &&
+          existing().status != 'CLOSED' &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'leadInvestigator', 'status', 'notes', 'updatedAt'])
+        ));
+      allow delete: if isSignedIn() && isValidId(caseId) && (existing().userId == request.auth.uid || isAdmin());
+    }
+
+    match /forensic_evidence/{evidenceId} {
+      allow get: if isSignedIn() && isValidId(evidenceId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isBootstrappedAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow create: if isSignedIn() && isValidId(evidenceId) &&
+        incoming().userId == request.auth.uid &&
+        incoming().keys().hasAll(['userId', 'caseId', 'fileName', 'mimeType', 'fileSizeBytes', 'sha256Hash', 'md5Hash', 'integrityStatus', 'collectedAt']) &&
+        incoming().keys().hasOnly(['userId', 'caseId', 'fileName', 'mimeType', 'fileSizeBytes', 'sha256Hash', 'md5Hash', 'integrityStatus', 'custodyNotes', 'lastVerifiedAt', 'collectedAt']) &&
+        isValidForensicEvidence(incoming()) &&
+        exists(/databases/$(database)/documents/forensic_cases/$(incoming().caseId)) &&
+        get(/databases/$(database)/documents/forensic_cases/$(incoming().caseId)).data.userId == request.auth.uid;
+      allow update: if isSignedIn() && isValidId(evidenceId) &&
+        isValidForensicEvidence(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().caseId == existing().caseId &&
+        incoming().sha256Hash == existing().sha256Hash &&
+        incoming().md5Hash == existing().md5Hash &&
+        incoming().collectedAt == existing().collectedAt &&
+        (isAdmin() || (existing().userId == request.auth.uid &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['integrityStatus', 'custodyNotes', 'lastVerifiedAt'])));
+      allow delete: if isSignedIn() && isValidId(evidenceId) && (existing().userId == request.auth.uid || isAdmin());
+    }
+
+    match /kerry_messages/{messageId} {
+      allow get: if isSignedIn() && isValidId(messageId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isBootstrappedAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow create: if isSignedIn() && isValidId(messageId) &&
+        incoming().userId == request.auth.uid &&
+        incoming().reviewStatus == 'UNREAD' &&
+        incoming().keys().hasAll(['userId', 'userFullName', 'username', 'userEmail', 'userPhone', 'conversationId', 'prompt', 'response', 'languageCode', 'reviewStatus', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'userFullName', 'username', 'userEmail', 'userPhone', 'conversationId', 'prompt', 'response', 'languageCode', 'reviewStatus', 'reviewedByAdmin', 'createdAt', 'updatedAt']) &&
+        isValidKerryMessage(incoming());
+      allow update: if isAdmin() && isValidId(messageId) &&
+        isValidKerryMessage(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['reviewStatus', 'reviewedByAdmin', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(messageId);
+    }
+
+    match /security_alerts/{alertId} {
+      allow get: if isSignedIn() && isValidId(alertId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isBootstrappedAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow create: if isSignedIn() && isValidId(alertId) &&
+        (incoming().userId == request.auth.uid || isAdmin()) &&
+        incoming().keys().hasAll(['userId', 'severity', 'category', 'title', 'message', 'acknowledged', 'createdAt']) &&
+        incoming().keys().hasOnly(['userId', 'severity', 'category', 'title', 'message', 'acknowledged', 'createdAt']) &&
+        isValidSecurityAlert(incoming());
+      allow update: if isSignedIn() && isValidId(alertId) &&
+        isValidSecurityAlert(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        (isAdmin() || (existing().userId == request.auth.uid &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['acknowledged'])));
+      allow delete: if isSignedIn() && isValidId(alertId) && (existing().userId == request.auth.uid || isAdmin());
+    }
+
+    match /audit_logs/{logId} {
+      allow get: if isSignedIn() && isValidId(logId) && (isAdmin() || existing().actorUid == request.auth.uid);
+      allow list: if isBootstrappedAdmin() || (isSignedIn() && resource.data.actorUid == request.auth.uid);
+      allow create: if isSignedIn() && isValidId(logId) &&
+        incoming().actorUid == request.auth.uid &&
+        incoming().keys().hasAll(['actorUid', 'actorEmail', 'action', 'targetType', 'targetId', 'details', 'createdAt']) &&
+        incoming().keys().hasOnly(['actorUid', 'actorEmail', 'action', 'targetType', 'targetId', 'details', 'createdAt']) &&
+        isValidAuditLog(incoming());
+      allow update: if false;
+      allow delete: if false;
+    }
+  }
+}
