@@ -28,6 +28,7 @@ jobs:
           unzip -q GED-K-CYBER-LAB-ANDROID-BUILD.zip -d source
           echo "PROJECT_DIR=$(dirname "$(find source -name gradlew -type f | head -n 1)")" >> $GITHUB_ENV
 
+      
       - name: Create debug keystore
         run: |
           keytool -genkeypair -v \
@@ -40,6 +41,15 @@ jobs:
             -validity 10000 \
             -dname "CN=Android Debug,O=Android,C=US"
 
+      
+      - name: Show SHA fingerprints
+        run: |
+          keytool -list -v \
+            -keystore "$PROJECT_DIR/debug.keystore" \
+            -storepass android \
+            -alias androiddebugkey
+
+      
       - name: Build APK
         run: |
           cd "$PROJECT_DIR"
