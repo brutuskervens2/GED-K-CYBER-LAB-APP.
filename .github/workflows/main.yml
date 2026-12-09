@@ -1,0 +1,43 @@
+
+name: Build GED-K Cyber Lab APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'GED-K-CYBER-LAB-ANDROID-BUILD.zip'
+      - '.github/workflows/build-apk.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Get repository files
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Extract Android project
+        run: |
+          mkdir source
+          unzip -q GED-K-CYBER-LAB-ANDROID-BUILD.zip -d source
+          echo "PROJECT_DIR=$(dirname "$(find source -name gradlew -type f | head -n 1)")" >> $GITHUB_ENV
+
+      - name: Build APK
+        run: |
+          cd "$PROJECT_DIR"
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Save APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: GED-K-CYBER-LAB-APK
+          path: '**/build/outputs/apk/debug/*.apk'
+          if-no-files-found: error
+          
